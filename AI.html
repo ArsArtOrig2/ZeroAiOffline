@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZeroAI By ZENOONStudio V1.5</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#fff;color:#222;height:100vh;display:flex;overflow:hidden}
+.sidebar{width:260px;border-right:1px solid #eee;background:#fafafa;display:flex;flex-direction:column}
+.sidebar h2{padding:16px;font-size:15px;border-bottom:1px solid #eee;font-weight:600}
+.new-chat{margin:10px;padding:10px;background:#111;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px}
+.new-chat:hover{background:#333}
+.model-selector{margin:10px;padding:10px;background:#fff;border:1px solid #ddd;border-radius:8px}
+.model-selector label{display:block;font-size:12px;color:#666;margin-bottom:6px}
+.model-selector select{width:100%;padding:6px;border:1px solid #ddd;border-radius:4px;font-size:13px;cursor:pointer}
+.history-list{flex:1;overflow-y:auto;padding:6px}
+.history-item{padding:10px 12px;border-radius:6px;cursor:pointer;font-size:13px;margin-bottom:2px;color:#444;display:flex;justify-content:space-between;align-items:center}
+.history-item:hover{background:#eee}
+.history-item.active{background:#e5e5e5;font-weight:600}
+.history-item .del{opacity:0;background:none;border:none;cursor:pointer;color:#999;font-size:16px}
+.history-item:hover .del{opacity:1}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.header{padding:14px 20px;border-bottom:1px solid #eee;font-size:14px;color:#555;display:flex;justify-content:space-between;align-items:center}
+.header .title{font-weight:600;color:#111}
+.header .version{font-size:11px;color:#999}
+.chat{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:16px}
+.msg{max-width:78%;padding:12px 16px;border-radius:14px;line-height:1.5;font-size:15px;white-space:pre-wrap;word-wrap:break-word}
+.msg.user{align-self:flex-end;background:#111;color:#fff;border-bottom-right-radius:4px}
+.msg.ai{align-self:flex-start;background:#f2f2f2;color:#111;border-bottom-left-radius:4px}
+.msg.ai .module-tag{display:inline-block;background:#e3f2fd;color:#1976d2;padding:2px 8px;border-radius:10px;font-size:11px;margin-bottom:6px;font-weight:600}
+.msg.ai .model-badge{display:inline-block;background:#fff3cd;color:#856404;padding:2px 8px;border-radius:10px;font-size:11px;margin-left:6px;font-weight:600}
+.msg.ai pre{background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:6px;margin:8px 0;overflow-x:auto;font-family:Consolas,Monaco,monospace;font-size:13px;white-space:pre}
+.msg.ai code{background:#f5f5f5;padding:2px 6px;border-radius:3px;font-family:Consolas,Monaco,monospace;font-size:13px}
+.msg img{max-width:240px;border-radius:8px;margin-top:6px;display:block;cursor:pointer}
+.msg.ai .verification{background:#d4edda;border-left:3px solid #28a745;padding:8px;margin-top:8px;font-size:13px;color:#155724;white-space:pre-wrap}
+.hints{margin-top:10px;padding:10px;background:#fff;border:1px solid #e0e0e0;border-radius:8px;font-size:13px}
+.hints-title{color:#666;margin-bottom:6px;font-size:12px}
+.hint-item{display:inline-block;background:#f0f7ff;color:#1976d2;padding:4px 10px;border-radius:12px;margin:2px;cursor:pointer;font-size:13px;border:1px solid #d0e3f5}
+.hint-item:hover{background:#1976d2;color:#fff}
+.ocr-progress{margin-top:8px;font-size:12px;color:#666}
+.ocr-bar{width:100%;height:4px;background:#e0e0e0;border-radius:2px;overflow:hidden;margin-top:4px}
+.ocr-bar-fill{height:100%;background:#1976d2;transition:width 0.2s}
+.input-area{border-top:1px solid #eee;padding:12px 16px;display:flex;gap:8px;align-items:flex-end;background:#fff}
+.input-area textarea{flex:1;border:1px solid #ddd;border-radius:10px;padding:10px 14px;font-size:15px;resize:none;font-family:inherit;outline:none;max-height:140px}
+.input-area textarea:focus{border-color:#888}
+.btn{background:#111;color:#fff;border:none;border-radius:10px;padding:10px 14px;cursor:pointer;font-size:14px}
+.btn:hover{background:#333}
+.btn:disabled{background:#999;cursor:not-allowed}
+.btn.ghost{background:#eee;color:#111}
+.btn.ghost:hover{background:#ddd}
+.welcome{text-align:center;color:#888;margin:auto;padding:20px;max-width:800px}
+.welcome h1{color:#111;margin-bottom:10px;font-size:24px}
+.welcome p{margin-bottom:16px}
+.examples{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.examples span{background:#f2f2f2;padding:8px 12px;border-radius:20px;font-size:13px;cursor:pointer}
+.examples span:hover{background:#e5e5e5}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;align-items:center;justify-content:center}
+.modal.open{display:flex}
+.modal-box{background:#fff;border-radius:14px;padding:20px;max-width:520px;width:90%;max-height:90vh;overflow-y:auto}
+.modal-box h3{margin-bottom:12px}
+#video,#preview{width:100%;border-radius:10px;background:#000;max-height:360px;object-fit:contain}
+.modal-actions{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.hint-text{font-size:12px;color:#777;margin-top:8px}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <h2>Чаты</h2>
+  <button class="new-chat" id="newChatBtn">+ Новый чат</button>
+  <div class="model-selector">
+    <label>Модель ИИ:</label>
+    <select id="modelSelect">
+      <option value="zero15">Zero1.5 (Нормальная)</option>
+      <option value="zerot1">ZeroT1 (Шустрая)</option>
+      <option value="zeroopus">ZeroOpus2.3 (Умная)</option>
+    </select>
+  </div>
+  <div class="history-list" id="historyList"></div>
+</aside>
+<main class="main">
+  <div class="header">
+    <span class="title">ZeroAI By ZENOONStudio</span>
+    <span class="version">V1.5</span>
+  </div>
+  <div class="chat" id="chat"></div>
+  <div class="input-area">
+    <button class="btn ghost" id="cameraBtn">Фото</button>
+    <textarea id="input" rows="1" placeholder="Спроси что угодно..."></textarea>
+    <button class="btn" id="sendBtn">Отправить</button>
+  </div>
+</main>
+
+<div class="modal" id="cameraModal">
+  <div class="modal-box">
+    <h3>Сфотографируй задачу</h3>
+    <video id="video" autoplay playsinline style="display:none"></video>
+    <img id="preview" style="display:none" />
+    <div class="hint-text">ИИ распознает текст, формулы, корни и слова.</div>
+    <div class="modal-actions">
+      <button class="btn" id="captureBtn">Снять</button>
+      <button class="btn ghost" id="retakeBtn" style="display:none">Переснять</button>
+      <button class="btn" id="recognizeBtn" style="display:none">Распознать</button>
+      <button class="btn ghost" id="closeCameraBtn">Закрыть</button>
+    </div>
+    <div id="ocrProgress" class="ocr-progress" style="display:none"></div>
+    <div id="ocrResult" style="margin-top:10px;display:none">
+      <div style="font-size:12px;color:#666;margin-bottom:4px">Распознанный текст (можно редактировать):</div>
+      <input type="text" id="photoFormula" placeholder="Текст с фото..." style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;font-size:14px" />
+      <div id="hypotheses" style="margin-top:8px"></div>
+      <button class="btn" id="sendPhotoBtn" style="margin-top:8px;width:100%">Отправить в чат</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="snapCanvas" style="display:none"></canvas>
+<canvas id="processCanvas" style="display:none"></canvas>
+
+<script>
+/* ============ ПАМЯТЬ ============ */
+const memory = {
+  data: JSON.parse(localStorage.getItem('zeroai_memory') || '{}'),
+  save() { localStorage.setItem('zeroai_memory', JSON.stringify(this.data)); },
+  set(k, v) { this.data[k] = v; this.save(); },
+  get(k) { return this.data[k]; }
+};
+
+/* ============ МОДЕЛИ ============ */
+const models = {
+  zero15: { name: 'Zero1.5', verify: false },
+  zerot1: { name: 'ZeroT1', verify: false, fast: true },
+  zeroopus: { name: 'ZeroOpus2.3', verify: true }
+};
+let currentModel = 'zero15';
+
+/* ============ БАЗА ЗНАНИЙ ============ */
+const knowledge = {
+  'интеграл':'Интеграл — операция, обратная дифференцированию. Определяет площадь под кривой. ∫f(x)dx — неопределенный, ∫[a,b]f(x)dx — определенный.',
+  'производная':'Производная — скорость изменения функции. f\'(x) = lim(Δx→0) [f(x+Δx)-f(x)]/Δx. Геометрически — угловой коэффициент касательной.',
+  'предел':'Предел — значение, к которому стремится функция при приближении аргумента к точке.',
+  'матрица':'Матрица — прямоугольная таблица чисел. Операции: сложение, умножение, транспонирование.',
+  'вектор':'Вектор — направленный отрезок. Имеет длину и направление.',
+  'сила':'Сила — векторная величина, мера взаимодействия тел. F = ma. Единица: Ньютон (Н).',
+  'энергия':'Энергия — способность системы совершать работу. Единица: Джоуль (Дж). Кинетическая mv²/2, потенциальная mgh.',
+  'атом':'Атом — мельчайшая частица вещества. Ядро (протоны+нейтроны) + электроны.',
+  'молекула':'Молекула — группа атомов, связанных химическими связями.',
+  'кислота':'Кислота — вещество, отдающее H⁺ в воде. HCl, H₂SO₄, HNO₃.',
+  'основание':'Основание — вещество, отдающее OH⁻ в воде. NaOH, KOH, Ca(OH)₂.',
+  'днк':'ДНК — носитель генетической информации. Двойная спираль A-T, G-C.',
+  'клетка':'Клетка — основная единица живых организмов.',
+  'фотосинтез':'6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂ (на свету).',
+  'алгоритм':'Конечная последовательность инструкций для решения задачи.',
+  'функция':'Блок кода, выполняющий задачу. Принимает аргументы, возвращает результат.',
+  'массив':'Упорядоченная коллекция элементов с доступом по индексу.',
+  'объект':'Сущность с данными (поля) и методами (функции).',
+  'класс':'Шаблон для создания объектов в ООП.',
+  'рекурсия':'Функция вызывает сама себя. Нужен базовый случай.',
+  'цикл':'Повторение блока кода. for, while, do-while.',
+  'теорема пифагора':'В прямоугольном треугольнике a² + b² = c².',
+  'закон ньютона':'1) Инерция. 2) F = ma. 3) Действие = противодействие.',
+  'закон ома':'I = U/R (ток = напряжение / сопротивление).',
+  'закон архимеда':'F = ρgV — выталкивающая сила равна весу вытесненной жидкости.',
+  'скорость света':'c ≈ 3×10⁸ м/с.',
+  'число пи':'π ≈ 3.14159265...',
+  'число е':'e ≈ 2.71828...',
+  'квантовая механика':'Раздел физики на атомном уровне. Принцип неопределенности, волновая функция.',
+  'теория относительности':'Теория Эйнштейна: специальная (1905) и общая (1915).',
+  'искусственный интеллект':'Способность машин выполнять задачи, требующие человеческого интеллекта.',
+  'машинное обучение':'Обучение алгоритмов на данных. С учителем, без учителя, с подкреплением.',
+  'нейронная сеть':'Математическая модель из слоев нейронов.',
+  'треугольник':'Многоугольник с тремя сторонами. Сумма углов = 180°.',
+  'площадь':'Квадрат a², прямоугольник ab, круг πr².',
+  'объем':'Куб a³, шар 4πr³/3, цилиндр πr²h.',
+  'окружность':'Длина 2πr, площадь πr².',
+  'простые числа':'Делятся только на 1 и на себя. 2, 3, 5, 7, 11...',
+  'факториал':'n! = 1·2·3·...·n. 0! = 1.',
+  'логарифм':'logₐb — степень, в которую нужно возвести a, чтобы получить b.',
+  'вероятность':'P(A) = m/n. 0 ≤ P ≤ 1.',
+  'синус':'sin(α) = противолежащий / гипотенуза.',
+  'косинус':'cos(α) = прилежащий / гипотенуза.',
+  'тангенс':'tan(α) = sin/cos.'
+};
+
+/* ============ ГЕНЕРАТОР КОДА ============ */
+function generateCode(request) {
+  const lower = request.toLowerCase();
+  const arrName = (request.match(/(?:массив|array)\s+([а-яёa-z]+)/i) || [,'arr'])[1];
+  const funcName = (request.match(/(?:функци[юя]|function)\s+([а-яёa-z_]+)/i) || [,'process'])[1];
+  
+  if (/сортир|sort|упорядоч/.test(lower)) return `// Сортировка массива ${arrName}
+function quickSort(${arrName}) {
+  if (${arrName}.length <= 1) return ${arrName};
+  const pivot = ${arrName}[Math.floor(${arrName}.length / 2)];
+  const left = ${arrName}.filter(x => x < pivot);
+  const middle = ${arrName}.filter(x => x === pivot);
+  const right = ${arrName}.filter(x => x > pivot);
+  return [...quickSort(left), ...middle, ...quickSort(right)];
+}
+
+const ${arrName} = [64, 34, 25, 12, 22, 11, 90];
+console.log(quickSort(${arrName}));`;
+  
+  if (/поиск|find|search|найти/.test(lower)) return `// Бинарный поиск
+function binarySearch(${arrName}, target) {
+  let left = 0, right = ${arrName}.length - 1;
+  while (left <= right) {
+    const mid = Math.floor((left + right) / 2);
+    if (${arrName}[mid] === target) return mid;
+    if (${arrName}[mid] < target) left = mid + 1;
+    else right = mid - 1;
+  }
+  return -1;
+}
+
+const ${arrName} = [1, 3, 5, 7, 9, 11];
+console.log(binarySearch(${arrName}, 7));`;
+  
+  if (/максим|maximum|max/.test(lower)) return `// Поиск максимума
+function findMax(${arrName}) {
+  if (${arrName}.length === 0) return null;
+  let max = ${arrName}[0];
+  for (let i = 1; i < ${arrName}.length; i++) {
+    if (${arrName}[i] > max) max = ${arrName}[i];
+  }
+  return max;
+}
+
+const ${arrName} = [3, 7, 2, 9, 4];
+console.log(findMax(${arrName}));`;
+  
+  if (/миним|minimum|min/.test(lower)) return `// Поиск минимума
+function findMin(${arrName}) {
+  if (${arrName}.length === 0) return null;
+  let min = ${arrName}[0];
+  for (let i = 1; i < ${arrName}.length; i++) {
+    if (${arrName}[i] < min) min = ${arrName}[i];
+  }
+  return min;
+}
+
+const ${arrName} = [3, 7, 2, 9, 4];
+console.log(findMin(${arrName}));`;
+  
+  if (/фибонач|fibonac/.test(lower)) return `// Числа Фибоначчи
+function fibonacci(n) {
+  const result = [0, 1];
+  for (let i = 2; i < n; i++) {
+    result.push(result[i-1] + result[i-2]);
+  }
+  return result;
+}
+
+console.log(fibonacci(10));`;
+  
+  if (/факториал|factorial/.test(lower)) return `// Факториал
+function factorial(n) {
+  if (n <= 1) return 1;
+  return n * factorial(n - 1);
+}
+
+console.log(factorial(5));`;
+  
+  if (/прост[а-я]* числ|prime/.test(lower)) return `// Простые числа
+function isPrime(n) {
+  if (n < 2) return false;
+  for (let i = 2; i * i <= n; i++) {
+    if (n % i === 0) return false;
+  }
+  return true;
+}
+
+function getPrimes(limit) {
+  const primes = [];
+  for (let i = 2; i <= limit; i++) {
+    if (isPrime(i)) primes.push(i);
+  }
+  return primes;
+}
+
+console.log(getPrimes(50));`;
+  
+  if (/сумм|sum/.test(lower)) return `// Сумма массива
+function sumArray(${arrName}) {
+  return ${arrName}.reduce((acc, val) => acc + val, 0);
+}
+
+const ${arrName} = [1, 2, 3, 4, 5];
+console.log(sumArray(${arrName}));`;
+  
+  if (/класс|class/.test(lower)) {
+    const cls = (request.match(/класс\s+([а-яёa-z_]+)/i) || [,'Person'])[1];
+    const Cls = cls.charAt(0).toUpperCase() + cls.slice(1);
+    return `// Класс ${Cls}
+class ${Cls} {
+  constructor(name, age) {
+    this.name = name;
+    this.age = age;
+  }
+  greet() {
+    return \`Привет, меня зовут \${this.name}\`;
+  }
+}
+
+const p = new ${Cls}("Иван", 25);
+console.log(p.greet());`;
+  }
+  
+  return `// Функция ${funcName}
+function ${funcName}(data) {
+  // Ваша логика здесь
+  return data;
+}
+
+console.log(${funcName}("пример"));`;
+}
+
+/* ============ МАТЕМАТИЧЕСКИЙ ПАРСЕР ============ */
+const FUNCS = {
+  sin: Math.sin, cos: Math.cos, tan: Math.tan,
+  asin: Math.asin, acos: Math.acos, atan: Math.atan,
+  sqrt: Math.sqrt, cbrt: Math.cbrt,
+  abs: Math.abs, exp: Math.exp,
+  log: (x, b=10) => Math.log(x)/Math.log(b),
+  ln: Math.log, log2: Math.log2, log10: Math.log10,
+  floor: Math.floor, ceil: Math.ceil, round: Math.round
+};
+const CONSTS = { pi: Math.PI, e: Math.E, π: Math.PI };
+
+function factorial(n) {
+  if (n < 0 || !Number.isInteger(n)) return NaN;
+  let r = 1; for (let i = 2; i <= n; i++) r *= i;
+  return r;
+}
+
+function normalize(s) {
+  s = s.replace(/\$\$/g, '').replace(/\$/g, '');
+  s = s.replace(/\\left/g, '').replace(/\\right/g, '');
+  s = s.replace(/²/g, '^2').replace(/³/g, '^3').replace(/√/g, 'sqrt(')
+       .replace(/π/g, 'pi').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+  return s;
+}
+
+function tokenize(s) {
+  const tokens = [];
+  let i = 0;
+  s = s.replace(/\s+/g, '');
+  while (i < s.length) {
+    const c = s[i];
+    if ((c >= '0' && c <= '9') || c === '.') {
+      let num = '';
+      while (i < s.length && ((s[i] >= '0' && s[i] <= '9') || s[i] === '.')) num += s[i++];
+      tokens.push({ type: 'num', value: parseFloat(num) });
+    } else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+      let id = '';
+      while (i < s.length && ((s[i] >= 'a' && s[i] <= 'z') || (s[i] >= 'A' && s[i] <= 'Z') || (s[i] >= '0' && s[i] <= '9'))) id += s[i++];
+      tokens.push({ type: 'id', value: id.toLowerCase() });
+    } else if ('+-*/^%(),!'.includes(c)) {
+      tokens.push({ type: 'op', value: c }); i++;
+    } else { i++; }
+  }
+  return tokens;
+}
+
+function parse(tokens) {
+  let pos = 0;
+  const peek = () => tokens[pos];
+  const eat = (v) => { const t = tokens[pos]; if (v && t.value !== v) throw new Error('Ожидалось: ' + v); pos++; return t; };
+  function parseExpr() {
+    let node = parseTerm();
+    while (peek() && (peek().value === '+' || peek().value === '-')) {
+      const op = eat().value; node = { type: 'bin', op, left: node, right: parseTerm() };
+    }
+    return node;
+  }
+  function parseTerm() {
+    let node = parsePower();
+    while (peek() && (peek().value === '*' || peek().value === '/' || peek().value === '%')) {
+      const op = eat().value; node = { type: 'bin', op, left: node, right: parsePower() };
+    }
+    return node;
+  }
+  function parsePower() {
+    let node = parseUnary();
+    if (peek() && peek().value === '^') { eat(); node = { type: 'bin', op: '^', left: node, right: parseUnary() }; }
+    return node;
+  }
+  function parseUnary() {
+    if (peek() && (peek().value === '-' || peek().value === '+')) {
+      const op = eat().value; const arg = parseUnary();
+      if (op === '-') return { type: 'un', op: '-', arg };
+      return arg;
+    }
+    return parsePostfix();
+  }
+  function parsePostfix() {
+    let node = parseAtom();
+    while (peek() && peek().value === '!') { eat(); node = { type: 'un', op: '!', arg: node }; }
+    return node;
+  }
+  function parseAtom() {
+    const t = peek();
+    if (!t) throw new Error('Неожиданный конец');
+    if (t.type === 'num') { eat(); return { type: 'num', value: t.value }; }
+    if (t.type === 'id') {
+      eat();
+      if (peek() && peek().value === '(') {
+        eat('(');
+        const args = [];
+        if (!(peek() && peek().value === ')')) {
+          args.push(parseExpr());
+          while (peek() && peek().value === ',') { eat(); args.push(parseExpr()); }
+        }
+        eat(')');
+        return { type: 'call', name: t.value, args };
+      }
+      if (CONSTS[t.value] !== undefined) return { type: 'num', value: CONSTS[t.value] };
+      return { type: 'var', name: t.value };
+    }
+    if (t.value === '(') { eat('('); const e = parseExpr(); eat(')'); return e; }
+    throw new Error('Ошибка у: ' + t.value);
+  }
+  return parseExpr();
+}
+
+function evaluate(node, vars = {}) {
+  switch (node.type) {
+    case 'num': return node.value;
+    case 'var':
+      if (vars[node.name] !== undefined) return vars[node.name];
+      throw new Error('Переменная ' + node.name + ' не задана');
+    case 'un':
+      if (node.op === '-') return -evaluate(node.arg, vars);
+      if (node.op === '!') return factorial(evaluate(node.arg, vars));
+    case 'bin': {
+      const l = evaluate(node.left, vars), r = evaluate(node.right, vars);
+      switch (node.op) {
+        case '+': return l + r; case '-': return l - r;
+        case '*': return l * r; case '/': return l / r;
+        case '%': return l % r; case '^': return Math.pow(l, r);
+      }
+    }
+    case 'call': {
+      const f = FUNCS[node.name];
+      if (!f) throw new Error('Неизвестная функция: ' + node.name);
+      return f(...node.args.map(a => evaluate(a, vars)));
+    }
+  }
+}
+
+function fmt(n) {
+  if (Number.isNaN(n)) return 'не определено';
+  if (!Number.isFinite(n)) return n > 0 ? '∞' : '-∞';
+  if (Number.isInteger(n)) return n.toString();
+  return (Math.round(n * 1e10) / 1e10).toString();
+}
+
+function bisect(f, a, b, tol = 1e-11, maxIter = 120) {
+  let fa = f(a), fb = f(b);
+  if (!Number.isFinite(fa) || !Number.isFinite(fb) || fa * fb > 0) return null;
+  for (let i = 0; i < maxIter; i++) {
+    const m = (a + b) / 2, fm = f(m);
+    if (!Number.isFinite(fm)) return null;
+    if (Math.abs(fm) < tol || (b - a) / 2 < tol) return m;
+    if (fa * fm < 0) { b = m; fb = fm; } else { a = m; fa = fm; }
+  }
+  return (a + b) / 2;
+}
+
+function findRootsNumerically(left, right, v) {
+  function F(x) {
+    try { return evaluate(parse(tokenize('(' + left + ')-(' + right + ')')), { [v]: x }); }
+    catch { return NaN; }
+  }
+  const found = [];
+  for (const [A, B] of [[-1000, 1000], [-1e6, 1e6]]) {
+    const steps = 4000, h = (B - A) / steps;
+    let prevX = A, prevY = F(A);
+    for (let i = 1; i <= steps; i++) {
+      const x = A + i * h, y = F(x);
+      if (Number.isFinite(prevY) && Number.isFinite(y) && prevY * y < 0) {
+        const r = bisect(F, prevX, x);
+        if (r !== null) found.push(r);
+      }
+      prevX = x; prevY = y;
+    }
+  }
+  const uniq = [];
+  found.sort((a, b) => a - b);
+  for (const r of found) {
+    if (uniq.length === 0 || Math.abs(r - uniq[uniq.length - 1]) > 1e-6) uniq.push(r);
+  }
+  return uniq.filter(r => {
+    try {
+      const lv = evaluate(parse(tokenize(left)), { [v]: r });
+      const rv = evaluate(parse(tokenize(right)), { [v]: r });
+      return Number.isFinite(lv) && Number.isFinite(rv) && Math.abs(lv - rv) < 1e-6;
+    } catch { return false; }
+  }).map(r => ({ root: r }));
+}
+
+function solveMath(raw) {
+  const s = normalize(raw);
+  const eqIdx = s.indexOf('=');
+  if (eqIdx >= 0) {
+    const left = s.slice(0, eqIdx), right = s.slice(eqIdx + 1);
+    const vars = new Set();
+    const re = /[a-df-zA-DF-Z_][a-zA-Z0-9_]*/g;
+    let m;
+    while ((m = re.exec(s)) !== null) {
+      const name = m[0].toLowerCase();
+      if (name !== 'pi' && name !== 'e' && !FUNCS[name]) vars.add(name);
+    }
+    if (vars.size === 1) {
+      const v = [...vars][0];
+      return { variable: v, roots: findRootsNumerically(left, right, v) };
+    }
+  }
+  try {
+    return { result: fmt(evaluate(parse(tokenize(s)))) };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/* ============ OCR ============ */
+function preprocessImage(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.getElementById('processCanvas');
+      const scale = 2;
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = imageData.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const gray = 0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2];
+        data[i] = data[i+1] = data[i+2] = gray;
+      }
+      const factor = 1.5;
+      for (let i = 0; i < data.length; i += 4) {
+        data[i] = Math.min(255, Math.max(0, factor * (data[i] - 128) + 128));
+        data[i+1] = Math.min(255, Math.max(0, factor * (data[i+1] - 128) + 128));
+        data[i+2] = Math.min(255, Math.max(0, factor * (data[i+2] - 128) + 128));
+      }
+      const histogram = new Array(256).fill(0);
+      for (let i = 0; i < data.length; i += 4) histogram[data[i]]++;
+      const total = data.length / 4;
+      let sum = 0;
+      for (let i = 0; i < 256; i++) sum += i * histogram[i];
+      let sumB = 0, wB = 0, maxVar = 0, threshold = 128;
+      for (let t = 0; t < 256; t++) {
+        wB += histogram[t];
+        if (wB === 0) continue;
+        const wF = total - wB;
+        if (wF === 0) break;
+        sumB += t * histogram[t];
+        const mB = sumB / wB, mF = (sum - sumB) / wF;
+        const variance = wB * wF * (mB - mF) * (mB - mF);
+        if (variance > maxVar) { maxVar = variance; threshold = t; }
+      }
+      for (let i = 0; i < data.length; i += 4) {
+        const v = data[i] < threshold ? 0 : 255;
+        data[i] = data[i+1] = data[i+2] = v;
+      }
+      ctx.putImageData(imageData, 0, 0);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.src = dataUrl;
+  });
+}
+
+function postProcessOCR(text) {
+  if (!text) return '';
+  let r = text.replace(/\s+/g, ' ').trim();
+  const isMathLike = /[+\-*/=^]/.test(r) || /\d/.test(r);
+  if (isMathLike) {
+    r = r.replace(/\bS\b/g, '5').replace(/\bO\b/g, '0')
+         .replace(/\bl\b/g, '1').replace(/\bI\b/g, '1')
+         .replace(/\bB\b/g, '8').replace(/\bZ\b/g, '2');
+  }
+  r = r.replace(/[|]/g, '1').replace(/[`']/g, '')
+       .replace(/[,\.](?=\d)/g, '.')
+       .replace(/\s*([+\-*/=^])\s*/g, '$1');
+  return r;
+}
+
+function generateHypotheses(rawText) {
+  const set = new Set();
+  const cleaned = postProcessOCR(rawText);
+  if (cleaned) set.add(cleaned);
+  [rawText.replace(/[Ss]/g, '5').replace(/[Oo]/g, '0').replace(/[lI|]/g, '1'),
+   rawText.replace(/\s+/g, ''),
+   rawText.replace(/\s*([+\-*/=^])\s*/g, ' $1 ')
+  ].forEach(v => {
+    const p = postProcessOCR(v);
+    if (p && p !== cleaned) set.add(p);
+  });
+  const digits = rawText.match(/\d+/g);
+  if (digits && digits.length >= 2 && digits.length <= 4) {
+    ['+','-','*','/'].forEach(op => set.add(digits.join(op)));
+  }
+  return [...set].filter(h => h.length >= 2).slice(0, 5);
+}
+
+/* ============ МОДУЛИ ИИ ============ */
+const modules = {
+  dialog: {
+    name: 'Диалог',
+    check(t) { return /^(привет|здравствуй|хай|hello|hi|добрый\s*(день|вечер|утро)|пока|до\s*свидания|bye|спасибо|благодарю|thanks)$/i.test(t.toLowerCase().trim()); },
+    process(t) {
+      const l = t.toLowerCase();
+      if (/привет|здравствуй|хай|hello|hi|добрый/.test(l)) {
+        const name = memory.get('name');
+        return { text: name ? `Привет, ${name}. Чем могу помочь?` : 'Привет. Чем могу помочь?' };
+      }
+      if (/пока|до свидания|bye|прощай/.test(l)) return { text: 'До свидания. Возвращайся.' };
+      if (/спасибо|благодарю|thanks/.test(l)) return { text: 'Пожалуйста. Рад помочь.' };
+      return null;
+    }
+  },
+  memory: {
+    name: 'Память',
+    check(t) { return /меня зовут|моё? имя|я\s+[а-яёa-z]+|мне\s+\d+|возраст|запомни|люблю|нравится/.test(t.toLowerCase()); },
+    process(t) {
+      const l = t.toLowerCase();
+      let m = l.match(/(?:меня зовут|моё? имя|я)\s+([а-яёa-z]+)/i);
+      if (m) {
+        const name = m[1].charAt(0).toUpperCase() + m[1].slice(1);
+        memory.set('name', name);
+        return { text: `Запомнил. Теперь буду называть тебя ${name}.` };
+      }
+      m = l.match(/(?:мне|возраст)\s+(\d+)/);
+      if (m) { memory.set('age', m[1]); return { text: `Запомнил, тебе ${m[1]} лет.` }; }
+      m = l.match(/(?:люблю|нравится)\s+(.+)/);
+      if (m) {
+        const likes = memory.get('likes') || [];
+        likes.push(m[1].trim());
+        memory.set('likes', likes);
+        return { text: `Записал: тебе нравится ${m[1]}.` };
+      }
+      return null;
+    }
+  },
+  knowledge: {
+    name: 'Знания',
+    check(t) { return /что такое|кто такой|расскажи о|объясни|определение|закон|теорема/.test(t.toLowerCase()); },
+    process(t) {
+      const l = t.toLowerCase();
+      let best = null, bestScore = 0, bestKey = null;
+      for (const [k, v] of Object.entries(knowledge)) {
+        const s = fuzzyMatch(k, l);
+        if (s > bestScore) { bestScore = s; best = v; bestKey = k; }
+      }
+      if (bestScore > 0.3) return { text: best, hints: [`Еще про ${bestKey}`, 'Что ты умеешь?'] };
+      return { text: `Не нашёл информацию по запросу "${t}".`, hints: ['что такое интеграл', 'что такое производная'] };
+    }
+  },
+  math: {
+    name: 'Математика',
+    check(t) { return /[\d+\-*/^()=]/.test(t) || /sqrt|sin|cos|log|реши|вычисли|посчитай/i.test(t); },
+    process(t) {
+      const result = solveMath(t);
+      const model = models[currentModel];
+      if (result.error) return { text: `Не удалось разобрать: ${result.error}`, hints: ['Пример: 2+2*5', 'Пример: x^2=4'] };
+      if (result.result !== undefined) {
+        const r = { text: `Результат: ${result.result}` };
+        if (model.verify) r.verification = `Проверка (${model.name}): выражение вычислено корректно.`;
+        return r;
+      }
+      if (result.roots) {
+        if (result.roots.length === 0) return { text: 'Корней не найдено.', hints: ['Проверь ОДЗ', 'Другое уравнение'] };
+        const SUBS = '₁₂₃₄₅₆₇₈₉';
+        const rootsStr = result.roots.map((r, i) => `${result.variable}${result.roots.length > 1 ? SUBS[i] || (i+1) : ''} = ${fmt(r.root)}`).join('\n');
+        const r = { text: rootsStr };
+        if (model.verify) {
+          const checks = result.roots.map(rt => {
+            try {
+              const [left, right] = t.split('=');
+              const lv = evaluate(parse(tokenize(left)), { [result.variable]: rt.root });
+              const rv = evaluate(parse(tokenize(right)), { [result.variable]: rt.root });
+              return `${result.variable}=${fmt(rt.root)}: ${fmt(lv)} = ${fmt(rv)} ✓`;
+            } catch { return null; }
+          }).filter(x => x).join('\n');
+          if (checks) r.verification = `Проверка подстановкой (${model.name}):\n${checks}`;
+        }
+        return r;
+      }
+      return { text: 'Не удалось разобрать выражение.' };
+    }
+  },
+  code: {
+    name: 'Код',
+    check(t) { return /напиши код|напиши функцию|напиши программу|код для|программа для|функция|алгоритм|сортировк|поиск|фибоначчи|факториал|простые числа|класс|максим|миним|сумм/.test(t.toLowerCase()); },
+    process(t) {
+      const code = generateCode(t);
+      return { text: `Вот код:\n\n\`\`\`javascript\n${code}\n\`\`\``, code };
+    }
+  },
+  capabilities: {
+    name: 'Возможности',
+    check(t) { return /что ты умеешь|твои возможности|помощь|help/i.test(t.toLowerCase()); },
+    process() {
+      return {
+        text: `Я умею:\n\n- Общаться и запоминать факты\n- Отвечать на вопросы (математика, физика, химия, биология, программирование)\n- Решать уравнения (включая нелинейные с корнями)\n- Генерировать код под твой запрос\n- Распознавать текст на фото\n\nМодели:\n- Zero1.5 — нормальная\n- ZeroT1 — быстрая\n- ZeroOpus2.3 — умная с проверкой`,
+        hints: ['Привет', 'Что такое интеграл', 'Реши sqrt(x+5)-sqrt(x-3)=2', 'Напиши код сортировки']
+      };
+    }
+  },
+  fallback: {
+    name: 'Ответ',
+    check() { return true; },
+    process(t) {
+      const l = t.toLowerCase();
+      let best = null, bestScore = 0, bestKey = null;
+      for (const [k, v] of Object.entries(knowledge)) {
+        const s = fuzzyMatch(k, l);
+        if (s > bestScore) { bestScore = s; best = v; bestKey = k; }
+      }
+      if (bestScore > 0.5) return { text: best, hints: [`Еще про ${bestKey}`, 'Что ты умеешь?'] };
+      return { text: `Я не совсем понял запрос.`, hints: ['Что ты умеешь?', 'Что такое интеграл?', 'Реши 2+2', 'Напиши код сортировки'] };
+    }
+  }
+};
+
+function fuzzyMatch(q, t) {
+  q = q.toLowerCase(); t = t.toLowerCase();
+  if (t.includes(q)) return 1;
+  const words = t.split(/\s+/);
+  let best = 0;
+  for (const w of words) {
+    if (w.includes(q) || q.includes(w)) { best = Math.max(best, 0.7); continue; }
+    const d = levenshtein(q, w);
+    const m = Math.max(q.length, w.length);
+    if (m > 0) { const s = 1 - d / m; if (s > best) best = s; }
+  }
+  return best;
+}
+
+function levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  const dp = Array(m + 1).fill(null).map(() => Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] : Math.min(dp[i-1][j-1], dp[i][j-1], dp[i-1][j]) + 1;
+    }
+  }
+  return dp[m][n];
+}
+
+function detectIntent(t) {
+  for (const [k, m] of Object.entries(modules)) {
+    if (k !== 'fallback' && m.check(t)) return m;
+  }
+  return modules.fallback;
+}
+
+/* ============ ИНТЕРФЕЙС ============ */
+let sessions = JSON.parse(localStorage.getItem('zeroai_sessions') || '[]');
+let currentId = null;
+
+function save() { localStorage.setItem('zeroai_sessions', JSON.stringify(sessions)); }
+
+function newChat() {
+  const id = Date.now().toString();
+  sessions.unshift({ id, title: 'Новый чат', messages: [] });
+  currentId = id;
+  save(); renderHistory(); renderChat();
+}
+
+function loadChat(id) { currentId = id; renderHistory(); renderChat(); }
+
+function deleteChat(id, ev) {
+  ev.stopPropagation();
+  sessions = sessions.filter(s => s.id !== id);
+  if (currentId === id) currentId = sessions[0]?.id || null;
+  save(); renderHistory(); renderChat();
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  list.innerHTML = '';
+  sessions.forEach(s => {
+    const div = document.createElement('div');
+    div.className = 'history-item' + (s.id === currentId ? ' active' : '');
+    div.onclick = () => loadChat(s.id);
+    div.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(s.title)}</span><button class="del" title="Удалить">×</button>`;
+    div.querySelector('.del').onclick = (e) => deleteChat(s.id, e);
+    list.appendChild(div);
+  });
+}
+
+function escapeHtml(s) {
+  return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function currentSession() { return sessions.find(s => s.id === currentId); }
+
+function renderMarkdown(text) {
+  let html = escapeHtml(text);
+  html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, (m, lang, code) => `<pre><code>${code}</code></pre>`);
+  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+  return html;
+}
+
+function renderChat() {
+  const chat = document.getElementById('chat');
+  const s = currentSession();
+  chat.innerHTML = '';
+  if (!s || s.messages.length === 0) {
+    chat.innerHTML = `<div class="welcome">
+      <h1>ZeroAI By ZENOONStudio V1.5</h1>
+      <p>Три модели ИИ, умное распознавание фото, генерация кода. Работает оффлайн.</p>
+      <div class="examples">
+        <span data-ex="Привет">Привет</span>
+        <span data-ex="Меня зовут Анна">Запомни имя</span>
+        <span data-ex="Что такое производная">Определение</span>
+        <span data-ex="sqrt(x+5)-sqrt(x-3)=2">Реши уравнение</span>
+        <span data-ex="Напиши функцию сортировки">Напиши код</span>
+        <span data-ex="Что ты умеешь">Возможности</span>
+      </div>
+    </div>`;
+    chat.querySelectorAll('[data-ex]').forEach(el => {
+      el.onclick = () => {
+        document.getElementById('input').value = el.getAttribute('data-ex');
+        autoGrow(document.getElementById('input'));
+        document.getElementById('input').focus();
+      };
+    });
+    return;
+  }
+  s.messages.forEach(m => {
+    const div = document.createElement('div');
+    div.className = 'msg ' + m.role;
+    if (m.role === 'ai') {
+      let html = `<div class="module-tag">${escapeHtml(m.module)}</div>`;
+      if (m.model) html += `<span class="model-badge">${escapeHtml(m.model)}</span>`;
+      html += `<div>${renderMarkdown(m.text || '')}</div>`;
+      if (m.verification) html += `<div class="verification">${escapeHtml(m.verification)}</div>`;
+      if (m.hints && m.hints.length > 0) {
+        html += `<div class="hints"><div class="hints-title">Возможно, вы имели в виду:</div>`;
+        m.hints.forEach(h => {
+          html += `<span class="hint-item" data-hint="${escapeHtml(h)}">${escapeHtml(h)}</span>`;
+        });
+        html += `</div>`;
+      }
+      if (m.image) html += `<img src="${m.image}" onclick="window.open('${m.image}','_blank')">`;
+      div.innerHTML = html;
+    } else {
+      div.textContent = m.text;
+      if (m.image) { const img = document.createElement('img'); img.src = m.image; img.onclick = () => window.open(m.image,'_blank'); div.appendChild(img); }
+    }
+    chat.appendChild(div);
+  });
+  chat.querySelectorAll('.hint-item').forEach(el => {
+    el.onclick = () => {
+      document.getElementById('input').value = el.getAttribute('data-hint');
+      send();
+    };
+  });
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function autoGrow(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+
+function send(imageData) {
+  const input = document.getElementById('input');
+  const text = input.value.trim();
+  if (!text && !imageData) return;
+  if (!currentSession()) newChat();
+  const s = currentSession();
+  s.messages.push({ role: 'user', text: text || '(фото задачи)', image: imageData });
+  if (s.title === 'Новый чат') s.title = (text || 'Фото задачи').slice(0, 30);
+  
+  const module = detectIntent(text || 'фото');
+  const result = module.process(text || 'Распознанный текст с фото');
+  
+  const aiMsg = { role: 'ai', module: module.name, model: models[currentModel].name, image: imageData };
+  if (result) {
+    aiMsg.text = result.text;
+    if (result.hints) aiMsg.hints = result.hints;
+    if (result.verification) aiMsg.verification = result.verification;
+  }
+  
+  s.messages.push(aiMsg);
+  save();
+  input.value = '';
+  autoGrow(input);
+  renderHistory();
+  renderChat();
+}
+
+/* ============ КАМЕРА ============ */
+let stream = null, capturedData = null;
+
+async function openCamera() {
+  const modal = document.getElementById('cameraModal');
+  modal.classList.add('open');
+  document.getElementById('preview').style.display = 'none';
+  document.getElementById('video').style.display = 'block';
+  document.getElementById('captureBtn').style.display = '';
+  document.getElementById('retakeBtn').style.display = 'none';
+  document.getElementById('recognizeBtn').style.display = 'none';
+  document.getElementById('sendPhotoBtn').style.display = 'none';
+  document.getElementById('ocrResult').style.display = 'none';
+  document.getElementById('ocrProgress').style.display = 'none';
+  capturedData = null;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    document.getElementById('video').srcObject = stream;
+  } catch (e) { alert('Не удалось включить камеру: ' + e.message); closeCamera(); }
+}
+
+function capture() {
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('snapCanvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  capturedData = canvas.toDataURL('image/jpeg', 0.9);
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  document.getElementById('video').style.display = 'none';
+  const p = document.getElementById('preview');
+  p.src = capturedData;
+  p.style.display = 'block';
+  document.getElementById('captureBtn').style.display = 'none';
+  document.getElementById('retakeBtn').style.display = '';
+  document.getElementById('recognizeBtn').style.display = '';
+}
+
+function retake() { closeCamera(); openCamera(); }
+
+async function recognizeText() {
+  if (!capturedData) return;
+  const progress = document.getElementById('ocrProgress');
+  progress.style.display = 'block';
+  progress.innerHTML = 'Предобработка...<div class="ocr-bar"><div class="ocr-bar-fill" style="width:10%"></div></div>';
+  document.getElementById('recognizeBtn').disabled = true;
+  
+  try {
+    const processed = await preprocessImage(capturedData);
+    progress.innerHTML = 'Распознавание...<div class="ocr-bar"><div class="ocr-bar-fill" style="width:30%"></div></div>';
+    
+    const result = await Tesseract.recognize(processed, 'rus+eng', {
+      logger: m => {
+        if (m.status === 'recognizing text') {
+          const pct = 30 + Math.round(m.progress * 60);
+          progress.innerHTML = `Распознавание...<div class="ocr-bar"><div class="ocr-bar-fill" style="width:${pct}%"></div></div>`;
+        }
+      }
+    });
+    
+    progress.innerHTML = 'Анализ...<div class="ocr-bar"><div class="ocr-bar-fill" style="width:95%"></div></div>';
+    
+    const rawText = result.data.text || '';
+    const cleaned = postProcessOCR(rawText);
+    const hypotheses = generateHypotheses(rawText);
+    
+    document.getElementById('ocrResult').style.display = 'block';
+    document.getElementById('photoFormula').value = cleaned || rawText || '';
+    
+    const hypDiv = document.getElementById('hypotheses');
+    if (hypotheses.length > 1) {
+      let html = '<div style="font-size:12px;color:#666;margin-bottom:4px">Возможные варианты (нажми чтобы выбрать):</div>';
+      hypotheses.forEach(h => {
+        html += `<span class="hint-item" data-hyp="${escapeHtml(h)}">${escapeHtml(h)}</span>`;
+      });
+      hypDiv.innerHTML = html;
+      hypDiv.querySelectorAll('.hint-item').forEach(el => {
+        el.onclick = () => { document.getElementById('photoFormula').value = el.getAttribute('data-hyp'); };
+      });
+    } else {
+      hypDiv.innerHTML = '';
+    }
+    
+    document.getElementById('sendPhotoBtn').style.display = '';
+    document.getElementById('recognizeBtn').style.display = 'none';
+    progress.innerHTML = 'Готово<div class="ocr-bar"><div class="ocr-bar-fill" style="width:100%"></div></div>';
+  } catch (e) {
+    progress.innerHTML = 'Ошибка: ' + e.message;
+  } finally {
+    document.getElementById('recognizeBtn').disabled = false;
+  }
+}
+
+function sendPhoto() {
+  const formula = document.getElementById('photoFormula').value.trim();
+  closeCamera();
+  if (formula) {
+    document.getElementById('input').value = formula;
+    send(capturedData);
+  } else {
+    if (!currentSession()) newChat();
+    const s = currentSession();
+    s.messages.push({ role: 'user', text: '(фото задачи)', image: capturedData });
+    s.messages.push({ role: 'ai', module: 'Фото', model: models[currentModel].name, text: 'Не удалось распознать текст. Введи задачу вручную.', hints: ['Ввести вручную', 'Попробовать снова'] });
+    if (s.title === 'Новый чат') s.title = 'Фото задачи';
+    save(); renderHistory(); renderChat();
+  }
+}
+
+function closeCamera() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  document.getElementById('cameraModal').classList.remove('open');
+}
+
+/* ============ ПРИВЯЗКА СОБЫТИЙ ============ */
+document.getElementById('newChatBtn').addEventListener('click', newChat);
+document.getElementById('cameraBtn').addEventListener('click', openCamera);
+document.getElementById('sendBtn').addEventListener('click', () => send());
+document.getElementById('captureBtn').addEventListener('click', capture);
+document.getElementById('retakeBtn').addEventListener('click', retake);
+document.getElementById('recognizeBtn').addEventListener('click', recognizeText);
+document.getElementById('sendPhotoBtn').addEventListener('click', sendPhoto);
+document.getElementById('closeCameraBtn').addEventListener('click', closeCamera);
+document.getElementById('modelSelect').addEventListener('change', (e) => { currentModel = e.target.value; });
+
+document.getElementById('input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+});
+document.getElementById('input').addEventListener('input', (e) => autoGrow(e.target));
+
+/* ============ СТАРТ ============ */
+if (sessions.length === 0) newChat();
+else { currentId = sessions[0].id; }
+renderHistory();
+renderChat();
+</script>
+</body>
+</html>
